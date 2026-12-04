@@ -22,6 +22,34 @@ export class Item {
   }
 }
 
+function isExpired(item: Item): boolean {
+  return item.sellIn < EXPIRATION_THRESHOLD;
+}
+
+function increaseQuality(item: Item): void {
+  if (item.quality < MAX_QUALITY) {
+    item.quality = item.quality + QUALITY_STEP;
+  }
+}
+
+function decreaseQuality(item: Item): void {
+  if (item.quality > MIN_QUALITY) {
+    item.quality = item.quality - QUALITY_STEP;
+  }
+}
+
+function increaseBackstagePassQuality(item: Item): void {
+  increaseQuality(item);
+
+  if (item.sellIn <= BACKSTAGE_DOUBLE_INCREASE_DAYS) {
+    increaseQuality(item);
+  }
+
+  if (item.sellIn <= BACKSTAGE_TRIPLE_INCREASE_DAYS) {
+    increaseQuality(item);
+  }
+}
+
 export class GildedRose {
   items: Array<Item>;
 
@@ -30,52 +58,55 @@ export class GildedRose {
   }
 
   updateQuality() {
-    for (let i = 0; i < this.items.length; i++) {
-      if (this.items[i].name != AGED_BRIE && this.items[i].name != BACKSTAGE_PASS) {
-        if (this.items[i].quality > MIN_QUALITY) {
-          if (this.items[i].name != SULFURAS) {
-            this.items[i].quality = this.items[i].quality - QUALITY_STEP
-          }
-        }
-      } else {
-        if (this.items[i].quality < MAX_QUALITY) {
-          this.items[i].quality = this.items[i].quality + QUALITY_STEP
-          if (this.items[i].name == BACKSTAGE_PASS) {
-            if (this.items[i].sellIn <= BACKSTAGE_DOUBLE_INCREASE_DAYS) {
-              if (this.items[i].quality < MAX_QUALITY) {
-                this.items[i].quality = this.items[i].quality + QUALITY_STEP
-              }
-            }
-            if (this.items[i].sellIn <= BACKSTAGE_TRIPLE_INCREASE_DAYS) {
-              if (this.items[i].quality < MAX_QUALITY) {
-                this.items[i].quality = this.items[i].quality + QUALITY_STEP
-              }
-            }
-          }
-        }
-      }
-      if (this.items[i].name != SULFURAS) {
-        this.items[i].sellIn = this.items[i].sellIn - DAY_STEP;
-      }
-      if (this.items[i].sellIn < EXPIRATION_THRESHOLD) {
-        if (this.items[i].name != AGED_BRIE) {
-          if (this.items[i].name != BACKSTAGE_PASS) {
-            if (this.items[i].quality > MIN_QUALITY) {
-              if (this.items[i].name != SULFURAS) {
-                this.items[i].quality = this.items[i].quality - QUALITY_STEP
-              }
-            }
-          } else {
-            this.items[i].quality = MIN_QUALITY
-          }
-        } else {
-          if (this.items[i].quality < MAX_QUALITY) {
-            this.items[i].quality = this.items[i].quality + QUALITY_STEP
-          }
-        }
-      }
+    for (const item of this.items) {
+      this.updateQualityBeforeSale(item);
+      this.decreaseDaysRemaining(item);
+      this.updateQualityAfterExpiration(item);
     }
 
     return this.items;
+  }
+
+  private updateQualityBeforeSale(item: Item): void {
+    switch (item.name) {
+      case AGED_BRIE:
+        increaseQuality(item);
+        break;
+      case BACKSTAGE_PASS:
+        increaseBackstagePassQuality(item);
+        break;
+      case SULFURAS:
+        break;
+      default:
+        decreaseQuality(item);
+    }
+  }
+
+  private decreaseDaysRemaining(item: Item): void {
+    switch (item.name) {
+      case SULFURAS:
+        return;
+      default:
+        item.sellIn = item.sellIn - DAY_STEP;
+    }
+  }
+
+  private updateQualityAfterExpiration(item: Item): void {
+    if (!isExpired(item)) {
+      return;
+    }
+
+    switch (item.name) {
+      case AGED_BRIE:
+        increaseQuality(item);
+        break;
+      case BACKSTAGE_PASS:
+        item.quality = MIN_QUALITY;
+        break;
+      case SULFURAS:
+        break;
+      default:
+        decreaseQuality(item);
+    }
   }
 }
