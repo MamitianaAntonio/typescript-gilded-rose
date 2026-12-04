@@ -7,9 +7,11 @@ import {
 } from './constants';
 import { Item } from './item';
 import {
+  decreaseConjuredQuality,
   decreaseQuality,
   increaseBackstagePassQuality,
   increaseQuality,
+  isConjured,
   isExpired,
 } from './quality';
 
@@ -33,6 +35,11 @@ export class GildedRose {
   }
 
   private updateQualityBeforeSale(item: Item): void {
+    if (isConjured(item)) {
+      decreaseConjuredQuality(item);
+      return;
+    }
+
     switch (item.name) {
       case AGED_BRIE:
         increaseQuality(item);
@@ -58,6 +65,11 @@ export class GildedRose {
 
   private updateQualityAfterExpiration(item: Item): void {
     if (!isExpired(item)) {
+      return;
+    }
+
+    if (isConjured(item)) {
+      decreaseConjuredQuality(item);
       return;
     }
 
