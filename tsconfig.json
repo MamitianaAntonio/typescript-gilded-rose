@@ -1,11 +1,12 @@
 {
   "compilerOptions": {
     "module": "commonjs",
-    "target": "es5",
+    "target": "es2024",
     "strict": true,
     "noImplicitAny": false,
     "sourceMap": true,
     "baseUrl": "./",
+    "ignoreDeprecations": "6.0",
     "resolveJsonModule": true,
     "esModuleInterop": true,
     "paths": {
